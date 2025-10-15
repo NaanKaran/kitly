@@ -1,0 +1,211 @@
+basePath: /
+definitions:
+  models.CreateURLRequest:
+    properties:
+      custom_alias:
+        type: string
+      expires_in:
+        description: in hours
+        type: integer
+      original_url:
+        type: string
+    required:
+    - original_url
+    type: object
+  models.URLResponse:
+    properties:
+      clicks:
+        type: integer
+      created_at:
+        type: string
+      custom_alias:
+        type: string
+      expires_at:
+        type: string
+      id:
+        type: string
+      original_url:
+        type: string
+      short_code:
+        type: string
+      short_url:
+        type: string
+    type: object
+  models.URLStats:
+    properties:
+      clicks:
+        type: integer
+      created_at:
+        type: string
+      original_url:
+        type: string
+      short_code:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: A RESTful API for URL shortening service - similar to bit.ly
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: URL Shortener API
+  version: "1.0"
+paths:
+  /{shortCode}:
+    get:
+      description: Redirect to the original URL using the short code and increment
+        click count
+      parameters:
+      - description: Short code
+        in: path
+        name: shortCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "301":
+          description: Redirects to original URL
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "410":
+          description: URL has expired
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Redirect to original URL
+      tags:
+      - URLs
+  /api/urls:
+    get:
+      description: Retrieve a list of all shortened URLs
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.URLResponse'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all URLs
+      tags:
+      - URLs
+    post:
+      consumes:
+      - application/json
+      description: Create a shortened URL from a long URL with optional custom alias
+        and expiration
+      parameters:
+      - description: URL creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateURLRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.URLResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a short URL
+      tags:
+      - URLs
+  /api/urls/{shortCode}:
+    delete:
+      description: Delete a shortened URL by its short code
+      parameters:
+      - description: Short code
+        in: path
+        name: shortCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete a URL
+      tags:
+      - URLs
+  /api/urls/{shortCode}/stats:
+    get:
+      description: Get click statistics and information for a specific short URL
+      parameters:
+      - description: Short code
+        in: path
+        name: shortCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.URLStats'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get URL statistics
+      tags:
+      - URLs
+schemes:
+- http
+- https
+swagger: "2.0"
