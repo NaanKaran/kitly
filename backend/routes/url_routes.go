@@ -2,6 +2,7 @@ package routes
 
 import (
 	"backend/di"
+	"backend/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,19 +16,25 @@ func URLRoutes(router *gin.Engine, container *di.Container) {
 	// API routes
 	api := router.Group("/api")
 	{
-		// Create short URL
-		api.POST("/urls", container.URLController.CreateShortURL)
+		// Auth routes (public)
+		auth := api.Group("/auth")
+		{
+			auth.POST("/register", container.AuthController.Register)
+			auth.POST("/login", container.AuthController.Login)
+			auth.GET("/profile", middleware.AuthMiddleware(), container.AuthController.GetProfile)
+		}
 
-		// Get all URLs
-		api.GET("/urls", container.URLController.GetAllURLs)
-
-		// Get URL statistics
-		api.GET("/urls/:shortCode/stats", container.URLController.GetURLStats)
-
-		// Delete URL
-		api.DELETE("/urls/:shortCode", container.URLController.DeleteURL)
+		// URL routes (optional auth - creates anonymous URLs if not authenticated)
+		urls := api.Group("/urls")
+		urls.Use(middleware.OptionalAuth())
+		{
+			urls.POST("", container.URLController.CreateShortURL)
+			urls.GET("", container.URLController.GetAllURLs)
+			urls.GET("/:shortCode/stats", container.URLController.GetURLStats)
+			urls.DELETE("/:shortCode", container.URLController.DeleteURL)
+		}
 	}
 
-	// Redirect route (short URL)
+	// Redirect route (short URL) - public
 	router.GET("/:shortCode", container.URLController.RedirectURL)
 }

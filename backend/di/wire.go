@@ -10,21 +10,26 @@ import (
 
 // Container holds all dependencies
 type Container struct {
-	URLController *controllers.URLController
+	URLController  *controllers.URLController
+	AuthController *controllers.AuthController
 }
 
 // InitContainer initializes and wires up all dependencies
 func InitContainer(db *mongo.Database) *Container {
-	// Initialize repository
+	// Initialize repositories
 	urlRepo := repositories.NewURLRepository(db)
+	userRepo := repositories.NewUserRepository(db)
 
-	// Initialize service
+	// Initialize services
 	urlService := services.NewURLService(urlRepo)
+	authService := services.NewAuthService(userRepo)
 
-	// Initialize controller
+	// Initialize controllers
 	urlController := controllers.NewURLController(urlService)
+	authController := controllers.NewAuthController(authService)
 
 	return &Container{
-		URLController: urlController,
+		URLController:  urlController,
+		AuthController: authController,
 	}
 }

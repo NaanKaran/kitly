@@ -4,12 +4,14 @@ A RESTful API for URL shortening service built with Go, Gin framework, and Mongo
 
 ## Features
 
-- ✂️ Shorten long URLs to compact short codes
-- 🎯 Custom alias support for branded short URLs
-- 📊 Click tracking and statistics
-- ⏰ URL expiration support
-- 🔄 Automatic redirect to original URLs
-- 💾 MongoDB for data persistence
+- 🔐 **User Authentication** - JWT-based authentication with bcrypt password hashing
+- ✂️ **URL Shortening** - Compact short codes for long URLs
+- 🎯 **Custom Aliases** - Branded short URLs
+- 📊 **Click Tracking** - Real-time analytics
+- ⏰ **URL Expiration** - Time-based URL expiry
+- 🔄 **Automatic Redirects** - Fast 301 redirects
+- 💾 **MongoDB Persistence** - Scalable NoSQL storage
+- 🔒 **Secure** - Password hashing, JWT tokens, auth middleware
 
 ## Tech Stack
 
@@ -35,14 +37,26 @@ This project follows a **clean layered architecture** with clear separation of c
 backend/
 ├── config/          # Database configuration
 ├── controllers/     # HTTP request handlers
+│   ├── auth_controller.go
+│   └── url_controller.go
 ├── di/              # Dependency injection container
 ├── docs/            # Swagger documentation (auto-generated)
 ├── logger/          # Structured logging setup
+├── middleware/      # HTTP middleware (auth, etc.)
+│   └── auth.go
 ├── models/          # Data models and DTOs
+│   ├── user.go
+│   └── url.go
 ├── repositories/    # Data access layer (interfaces + implementations)
+│   ├── user_repository.go
+│   └── url_repository.go
 ├── routes/          # API route definitions
 ├── services/        # Business logic layer (interfaces + implementations)
+│   ├── auth_service.go
+│   └── url_service.go
 ├── utils/           # Utility functions and helpers
+│   ├── auth.go      # JWT & bcrypt utilities
+│   └── shortcode.go
 ├── main.go          # Application entry point
 ├── .env.example     # Environment variables template
 └── README.md
@@ -103,6 +117,7 @@ backend/
    GIN_MODE=debug
    MONGODB_URI=mongodb://localhost:27017
    DB_NAME=urlshortener
+   JWT_SECRET=your-secret-key-change-in-production
    LOG_LEVEL=info
    ```
 
@@ -145,10 +160,59 @@ swag init
 
 ## API Endpoints
 
+### Authentication
+
+#### Register
+- **POST** `/api/auth/register`
+- Body:
+  ```json
+  {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "securepassword"
+  }
+  ```
+- Response:
+  ```json
+  {
+    "token": "eyJhbGciOiJIUzI1NiIs...",
+    "user": {
+      "id": "507f1f77bcf86cd799439011",
+      "name": "John Doe",
+      "email": "john@example.com"
+    }
+  }
+  ```
+
+#### Login
+- **POST** `/api/auth/login`
+- Body:
+  ```json
+  {
+    "email": "john@example.com",
+    "password": "securepassword"
+  }
+  ```
+- Response: Same as register
+
+#### Get Profile
+- **GET** `/api/auth/profile`
+- Headers: `Authorization: Bearer <token>`
+- Response:
+  ```json
+  {
+    "id": "507f1f77bcf86cd799439011",
+    "name": "John Doe",
+    "email": "john@example.com"
+  }
+  ```
+
 ### Health Check
 - **GET** `/health` - Check server status
 
-### Create Short URL
+### URL Management
+
+#### Create Short URL
 - **POST** `/api/urls`
 - Body:
   ```json
