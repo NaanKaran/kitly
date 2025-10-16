@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { URL, CreateURLRequest, URLStats, AuthResponse, LoginRequest, RegisterRequest } from '../types';
+import type { URL, CreateURLRequest, URLStats, AuthResponse, LoginRequest, RegisterRequest, ClickTrendData, AnalyticsSummary, LocationStats, DeviceStats, ReferrerStats, UserListResponse, UpdateUserRequest, PlanFeatures, AdminStats, SubscriptionPlan } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
@@ -77,6 +77,91 @@ export const urlService = {
   // Delete URL
   deleteURL: async (shortCode: string): Promise<void> => {
     await api.delete(`/api/urls/${shortCode}`);
+  },
+};
+
+export const analyticsService = {
+  // Get click trends
+  getClickTrends: async (days: number = 7): Promise<ClickTrendData[]> => {
+    const response = await api.get<ClickTrendData[]>(`/api/analytics/trends?days=${days}`);
+    return response.data;
+  },
+
+  // Get analytics summary
+  getAnalyticsSummary: async (shortCode?: string): Promise<AnalyticsSummary> => {
+    const url = shortCode
+      ? `/api/analytics/summary?shortCode=${shortCode}`
+      : '/api/analytics/summary';
+    const response = await api.get<AnalyticsSummary>(url);
+    return response.data;
+  },
+
+  // Get location statistics
+  getLocationStats: async (shortCode?: string): Promise<LocationStats[]> => {
+    const url = shortCode
+      ? `/api/analytics/locations?shortCode=${shortCode}`
+      : '/api/analytics/locations';
+    const response = await api.get<LocationStats[]>(url);
+    return response.data;
+  },
+
+  // Get device statistics
+  getDeviceStats: async (shortCode?: string): Promise<DeviceStats[]> => {
+    const url = shortCode
+      ? `/api/analytics/devices?shortCode=${shortCode}`
+      : '/api/analytics/devices';
+    const response = await api.get<DeviceStats[]>(url);
+    return response.data;
+  },
+
+  // Get referrer statistics
+  getReferrerStats: async (shortCode?: string): Promise<ReferrerStats[]> => {
+    const url = shortCode
+      ? `/api/analytics/referrers?shortCode=${shortCode}`
+      : '/api/analytics/referrers';
+    const response = await api.get<ReferrerStats[]>(url);
+    return response.data;
+  },
+};
+
+export const adminService = {
+  // Get all users
+  getAllUsers: async (): Promise<UserListResponse[]> => {
+    const response = await api.get<UserListResponse[]>('/api/admin/users');
+    return response.data;
+  },
+
+  // Get user by ID
+  getUserById: async (userId: string): Promise<UserListResponse> => {
+    const response = await api.get<UserListResponse>(`/api/admin/users/${userId}`);
+    return response.data;
+  },
+
+  // Update user
+  updateUser: async (userId: string, updates: UpdateUserRequest): Promise<void> => {
+    await api.put(`/api/admin/users/${userId}`, updates);
+  },
+
+  // Delete user
+  deleteUser: async (userId: string): Promise<void> => {
+    await api.delete(`/api/admin/users/${userId}`);
+  },
+
+  // Update user plan
+  updateUserPlan: async (userId: string, plan: SubscriptionPlan): Promise<void> => {
+    await api.put(`/api/admin/users/${userId}/plan`, { plan });
+  },
+
+  // Get admin statistics
+  getStats: async (): Promise<AdminStats> => {
+    const response = await api.get<AdminStats>('/api/admin/stats');
+    return response.data;
+  },
+
+  // Get plan features
+  getPlanFeatures: async (): Promise<{ [key: string]: PlanFeatures }> => {
+    const response = await api.get<{ [key: string]: PlanFeatures }>('/api/admin/plans');
+    return response.data;
   },
 };
 

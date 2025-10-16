@@ -2,6 +2,7 @@ package main
 
 import (
 	"backend/config"
+	"backend/database"
 	"backend/di"
 	_ "backend/docs"
 	"backend/logger"
@@ -43,6 +44,13 @@ func main() {
 
 	// Connect to MongoDB
 	config.ConnectDB()
+
+	// Seed default admin user
+	if err := database.SeedAdminUser(config.DB); err != nil {
+		logger.Warnf("Failed to seed admin user: %v", err)
+	} else {
+		logger.Info("Admin user seeding completed")
+	}
 
 	// Initialize dependency injection container
 	container := di.InitContainer(config.DB)

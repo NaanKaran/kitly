@@ -39,11 +39,22 @@ func (s *authService) Register(ctx context.Context, req *models.RegisterRequest)
 		return nil, errors.New("failed to hash password")
 	}
 
-	// Create user
+	// Create user with default free plan
+	defaultPlan := models.PlanFree
+	planFeatures := models.GetPlanFeatures(defaultPlan)
+
 	user := &models.User{
-		Name:     req.Name,
-		Email:    req.Email,
-		Password: hashedPassword,
+		Name:             req.Name,
+		Email:            req.Email,
+		Password:         hashedPassword,
+		Role:             models.RoleUser,
+		SubscriptionPlan: defaultPlan,
+		URLLimit:         planFeatures.URLLimit,
+		ClicksLimit:      planFeatures.ClicksLimit,
+		CustomDomain:     planFeatures.CustomDomain,
+		AnalyticsAccess:  planFeatures.AnalyticsAccess,
+		APIAccess:        planFeatures.APIAccess,
+		IsActive:         true,
 	}
 
 	err = s.userRepo.Create(ctx, user)
@@ -60,9 +71,17 @@ func (s *authService) Register(ctx context.Context, req *models.RegisterRequest)
 	return &models.AuthResponse{
 		Token: token,
 		User: models.UserProfile{
-			ID:    user.ID.Hex(),
-			Name:  user.Name,
-			Email: user.Email,
+			ID:               user.ID.Hex(),
+			Name:             user.Name,
+			Email:            user.Email,
+			Role:             user.Role,
+			SubscriptionPlan: user.SubscriptionPlan,
+			URLLimit:         user.URLLimit,
+			ClicksLimit:      user.ClicksLimit,
+			CustomDomain:     user.CustomDomain,
+			AnalyticsAccess:  user.AnalyticsAccess,
+			APIAccess:        user.APIAccess,
+			IsActive:         user.IsActive,
 		},
 	}, nil
 }
@@ -75,6 +94,11 @@ func (s *authService) Login(ctx context.Context, req *models.LoginRequest) (*mod
 			return nil, errors.New("invalid email or password")
 		}
 		return nil, errors.New("failed to find user")
+	}
+
+	// Check if account is active
+	if !user.IsActive {
+		return nil, errors.New("account is deactivated")
 	}
 
 	// Check password
@@ -91,9 +115,17 @@ func (s *authService) Login(ctx context.Context, req *models.LoginRequest) (*mod
 	return &models.AuthResponse{
 		Token: token,
 		User: models.UserProfile{
-			ID:    user.ID.Hex(),
-			Name:  user.Name,
-			Email: user.Email,
+			ID:               user.ID.Hex(),
+			Name:             user.Name,
+			Email:            user.Email,
+			Role:             user.Role,
+			SubscriptionPlan: user.SubscriptionPlan,
+			URLLimit:         user.URLLimit,
+			ClicksLimit:      user.ClicksLimit,
+			CustomDomain:     user.CustomDomain,
+			AnalyticsAccess:  user.AnalyticsAccess,
+			APIAccess:        user.APIAccess,
+			IsActive:         user.IsActive,
 		},
 	}, nil
 }

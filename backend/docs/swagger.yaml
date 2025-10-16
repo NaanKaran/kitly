@@ -1,11 +1,46 @@
 basePath: /
 definitions:
+  models.AnalyticsSummary:
+    properties:
+      city_stats:
+        items:
+          $ref: '#/definitions/models.CityStats'
+        type: array
+      device_stats:
+        items:
+          $ref: '#/definitions/models.DeviceStats'
+        type: array
+      location_stats:
+        items:
+          $ref: '#/definitions/models.LocationStats'
+        type: array
+      referrer_stats:
+        items:
+          $ref: '#/definitions/models.ReferrerStats'
+        type: array
+      total_engagements:
+        type: integer
+    type: object
   models.AuthResponse:
     properties:
       token:
         type: string
       user:
         $ref: '#/definitions/models.UserProfile'
+    type: object
+  models.CityStats:
+    properties:
+      city:
+        type: string
+      engagements:
+        type: integer
+    type: object
+  models.ClickTrendData:
+    properties:
+      clicks:
+        type: integer
+      date:
+        type: string
     type: object
   models.CreateURLRequest:
     properties:
@@ -19,6 +54,22 @@ definitions:
     required:
     - original_url
     type: object
+  models.DeviceStats:
+    properties:
+      device:
+        type: string
+      engagements:
+        type: integer
+    type: object
+  models.LocationStats:
+    properties:
+      country:
+        type: string
+      engagements:
+        type: integer
+      percentage:
+        type: number
+    type: object
   models.LoginRequest:
     properties:
       email:
@@ -28,6 +79,26 @@ definitions:
     required:
     - email
     - password
+    type: object
+  models.PlanFeatures:
+    properties:
+      analytics_access:
+        type: boolean
+      api_access:
+        type: boolean
+      clicks_limit:
+        type: integer
+      custom_domain:
+        type: boolean
+      url_limit:
+        type: integer
+    type: object
+  models.ReferrerStats:
+    properties:
+      engagements:
+        type: integer
+      referrer:
+        type: string
     type: object
   models.RegisterRequest:
     properties:
@@ -43,6 +114,18 @@ definitions:
     - name
     - password
     type: object
+  models.SubscriptionPlan:
+    enum:
+    - free
+    - starter
+    - professional
+    - enterprise
+    type: string
+    x-enum-varnames:
+    - PlanFree
+    - PlanStarter
+    - PlanProfessional
+    - PlanEnterprise
   models.URLResponse:
     properties:
       clicks:
@@ -73,15 +156,111 @@ definitions:
       short_code:
         type: string
     type: object
-  models.UserProfile:
+  models.UpdateUserRequest:
     properties:
+      email:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      subscription_plan:
+        $ref: '#/definitions/models.SubscriptionPlan'
+    type: object
+  models.User:
+    properties:
+      analytics_access:
+        description: Advanced analytics
+        type: boolean
+      api_access:
+        description: API access
+        type: boolean
+      clicks_limit:
+        description: Max clicks per month
+        type: integer
+      created_at:
+        type: string
+      custom_domain:
+        description: Custom domain feature
+        type: boolean
       email:
         type: string
       id:
         type: string
+      is_active:
+        description: Account active status
+        type: boolean
       name:
         type: string
+      role:
+        $ref: '#/definitions/models.UserRole'
+      subscription_ends:
+        type: string
+      subscription_plan:
+        $ref: '#/definitions/models.SubscriptionPlan'
+      updated_at:
+        type: string
+      url_limit:
+        description: Max URLs allowed
+        type: integer
+    required:
+    - email
+    - name
     type: object
+  models.UserListResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/models.UserRole'
+      subscription_plan:
+        $ref: '#/definitions/models.SubscriptionPlan'
+      total_clicks:
+        type: integer
+      url_count:
+        type: integer
+    type: object
+  models.UserProfile:
+    properties:
+      analytics_access:
+        type: boolean
+      api_access:
+        type: boolean
+      clicks_limit:
+        type: integer
+      custom_domain:
+        type: boolean
+      email:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/models.UserRole'
+      subscription_plan:
+        $ref: '#/definitions/models.SubscriptionPlan'
+      url_limit:
+        type: integer
+    type: object
+  models.UserRole:
+    enum:
+    - user
+    - admin
+    type: string
+    x-enum-varnames:
+    - RoleUser
+    - RoleAdmin
 host: localhost:8080
 info:
   contact:
@@ -126,6 +305,388 @@ paths:
       summary: Redirect to original URL
       tags:
       - URLs
+  /api/admin/plans:
+    get:
+      description: Get feature details for all subscription plans
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/models.PlanFeatures'
+            type: object
+      summary: Get subscription plan features
+      tags:
+      - Admin
+  /api/admin/stats:
+    get:
+      description: Get overview statistics about users and plans
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get user statistics (Admin only)
+      tags:
+      - Admin
+  /api/admin/users:
+    get:
+      description: Retrieve list of all users with statistics
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.UserListResponse'
+            type: array
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all users (Admin only)
+      tags:
+      - Admin
+  /api/admin/users/{id}:
+    delete:
+      description: Delete a user and all associated data
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete user (Admin only)
+      tags:
+      - Admin
+    get:
+      description: Retrieve detailed information about a specific user
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.User'
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get user by ID (Admin only)
+      tags:
+      - Admin
+    put:
+      consumes:
+      - application/json
+      description: Update user information including plan and active status
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update user request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Update user (Admin only)
+      tags:
+      - Admin
+  /api/admin/users/{id}/plan:
+    put:
+      consumes:
+      - application/json
+      description: Change a user's subscription plan
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan update request
+        in: body
+        name: request
+        required: true
+        schema:
+          properties:
+            plan:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Update user subscription plan (Admin only)
+      tags:
+      - Admin
+  /api/analytics/devices:
+    get:
+      description: Get engagement statistics grouped by device type
+      parameters:
+      - description: Short code to filter analytics (optional)
+        in: query
+        name: shortCode
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.DeviceStats'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get device statistics
+      tags:
+      - Analytics
+  /api/analytics/locations:
+    get:
+      description: Get engagement statistics grouped by country
+      parameters:
+      - description: Short code to filter analytics (optional)
+        in: query
+        name: shortCode
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.LocationStats'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get location statistics
+      tags:
+      - Analytics
+  /api/analytics/referrers:
+    get:
+      description: Get engagement statistics grouped by referrer source (LinkedIn,
+        Facebook, Google, etc.)
+      parameters:
+      - description: Short code to filter analytics (optional)
+        in: query
+        name: shortCode
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.ReferrerStats'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get referrer statistics
+      tags:
+      - Analytics
+  /api/analytics/summary:
+    get:
+      description: Get comprehensive analytics summary including location, device,
+        and engagement statistics
+      parameters:
+      - description: Short code to filter analytics (optional, leave empty for global
+          analytics)
+        in: query
+        name: shortCode
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.AnalyticsSummary'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get analytics summary
+      tags:
+      - Analytics
+  /api/analytics/trends:
+    get:
+      description: Get aggregated click trends over the last N days
+      parameters:
+      - description: 'Number of days (default: 7)'
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.ClickTrendData'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get click trends
+      tags:
+      - Analytics
   /api/auth/login:
     post:
       consumes:

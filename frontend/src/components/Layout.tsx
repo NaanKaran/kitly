@@ -8,7 +8,8 @@ import {
   Settings,
   LogOut,
   Menu,
-  X
+  X,
+  Shield,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -33,6 +34,13 @@ export default function Layout({ children }: LayoutProps) {
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
 
+  // Add Management link for admin users
+  const adminNavigation = user?.role === 'admin'
+    ? [{ name: 'Management', href: '/management', icon: Shield }]
+    : [];
+
+  const allNavigation = [...navigation, ...adminNavigation];
+
   const isActive = (path: string) => location.pathname === path;
 
   return (
@@ -52,7 +60,7 @@ export default function Layout({ children }: LayoutProps) {
 
           {/* Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-1">
-            {navigation.map((item) => {
+            {allNavigation.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
               return (
@@ -115,7 +123,7 @@ export default function Layout({ children }: LayoutProps) {
           </div>
 
           <nav className="flex-1 px-4 py-6 space-y-1">
-            {navigation.map((item) => {
+            {allNavigation.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
               return (

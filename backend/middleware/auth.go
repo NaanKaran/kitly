@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"backend/repositories"
 	"backend/utils"
 	"net/http"
 	"strings"
@@ -8,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// AuthMiddleware validates JWT tokens and sets user_id in context
-func AuthMiddleware() gin.HandlerFunc {
+// AuthMiddleware validates JWT tokens and sets user in context
+func AuthMiddleware(userRepo repositories.UserRepository) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
@@ -36,8 +37,24 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// Set user ID in context
+		// Fetch user from database
+		user, err := userRepo.FindByID(c.Request.Context(), userID)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "User not found"})
+			c.Abort()
+			return
+		}
+
+		// Check if user is active
+		if !user.IsActive {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Account is deactivated"})
+			c.Abort()
+			return
+		}
+
+		// Set user ID and full user object in context
 		c.Set("user_id", userID)
+		c.Set("user", user)
 		c.Next()
 	}
 }

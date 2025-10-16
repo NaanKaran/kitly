@@ -41,3 +41,55 @@ type URLStats struct {
 	Clicks      int64     `json:"clicks"`
 	CreatedAt   time.Time `json:"created_at"`
 }
+
+type ClickHistory struct {
+	ID             primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	ShortCode      string             `json:"short_code" bson:"short_code"`
+	Timestamp      time.Time          `json:"timestamp" bson:"timestamp"`
+	IP             string             `json:"ip" bson:"ip"`
+	Country        string             `json:"country" bson:"country"`
+	City           string             `json:"city,omitempty" bson:"city,omitempty"`
+	Region         string             `json:"region,omitempty" bson:"region,omitempty"`
+	Latitude       float64            `json:"latitude,omitempty" bson:"latitude,omitempty"`
+	Longitude      float64            `json:"longitude,omitempty" bson:"longitude,omitempty"`
+	Device         string             `json:"device" bson:"device"`           // Desktop, Mobile, Tablet, E-Reader, Unknown
+	OS             string             `json:"os,omitempty" bson:"os,omitempty"`
+	Browser        string             `json:"browser,omitempty" bson:"browser,omitempty"`
+	UserAgent      string             `json:"user_agent,omitempty" bson:"user_agent,omitempty"`
+	Referrer       string             `json:"referrer,omitempty" bson:"referrer,omitempty"`
+	ReferrerSource string             `json:"referrer_source" bson:"referrer_source"` // LinkedIn, Facebook, Google, Twitter, Direct, etc.
+}
+
+type ClickTrendData struct {
+	Date   string `json:"date"`
+	Clicks int64  `json:"clicks"`
+}
+
+type LocationStats struct {
+	Country     string `json:"country"`
+	Engagements int64  `json:"engagements"`
+	Percentage  float64 `json:"percentage"`
+}
+
+type CityStats struct {
+	City        string `json:"city"`
+	Engagements int64  `json:"engagements"`
+}
+
+type DeviceStats struct {
+	Device      string `json:"device"`
+	Engagements int64  `json:"engagements"`
+}
+
+type ReferrerStats struct {
+	Referrer    string `json:"referrer"`
+	Engagements int64  `json:"engagements"`
+}
+
+type AnalyticsSummary struct {
+	TotalEngagements   int64           `json:"total_engagements"`
+	LocationStats      []LocationStats `json:"location_stats"`
+	CityStats          []CityStats     `json:"city_stats,omitempty"`
+	DeviceStats        []DeviceStats   `json:"device_stats"`
+	ReferrerStats      []ReferrerStats `json:"referrer_stats,omitempty"`
+}

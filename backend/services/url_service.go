@@ -18,7 +18,12 @@ type URLService interface {
 	GetAllURLs(ctx context.Context) ([]models.URLResponse, error)
 	GetURLStats(ctx context.Context, shortCode string) (*models.URLStats, error)
 	DeleteURL(ctx context.Context, shortCode string) error
-	IncrementClicks(ctx context.Context, shortCode string) error
+	IncrementClicks(ctx context.Context, shortCode string, clickData *models.ClickHistory) error
+	GetClickTrends(ctx context.Context, days int) ([]models.ClickTrendData, error)
+	GetAnalyticsSummary(ctx context.Context, shortCode string) (*models.AnalyticsSummary, error)
+	GetLocationStats(ctx context.Context, shortCode string) ([]models.LocationStats, error)
+	GetDeviceStats(ctx context.Context, shortCode string) ([]models.DeviceStats, error)
+	GetReferrerStats(ctx context.Context, shortCode string) ([]models.ReferrerStats, error)
 }
 
 type urlService struct {
@@ -144,8 +149,39 @@ func (s *urlService) DeleteURL(ctx context.Context, shortCode string) error {
 	return nil
 }
 
-func (s *urlService) IncrementClicks(ctx context.Context, shortCode string) error {
+func (s *urlService) IncrementClicks(ctx context.Context, shortCode string, clickData *models.ClickHistory) error {
+	// Set the short code
+	clickData.ShortCode = shortCode
+
+	// Record click in history for analytics
+	if err := s.repo.RecordClickHistory(ctx, clickData); err != nil {
+		// Log error but don't fail the request
+		// In production, you might want to use a proper logger
+	}
 	return s.repo.IncrementClicks(ctx, shortCode)
+}
+
+func (s *urlService) GetClickTrends(ctx context.Context, days int) ([]models.ClickTrendData, error) {
+	if days <= 0 {
+		days = 7 // Default to 7 days
+	}
+	return s.repo.GetClickTrends(ctx, days)
+}
+
+func (s *urlService) GetAnalyticsSummary(ctx context.Context, shortCode string) (*models.AnalyticsSummary, error) {
+	return s.repo.GetAnalyticsSummary(ctx, shortCode)
+}
+
+func (s *urlService) GetLocationStats(ctx context.Context, shortCode string) ([]models.LocationStats, error) {
+	return s.repo.GetLocationStats(ctx, shortCode)
+}
+
+func (s *urlService) GetDeviceStats(ctx context.Context, shortCode string) ([]models.DeviceStats, error) {
+	return s.repo.GetDeviceStats(ctx, shortCode)
+}
+
+func (s *urlService) GetReferrerStats(ctx context.Context, shortCode string) ([]models.ReferrerStats, error) {
+	return s.repo.GetReferrerStats(ctx, shortCode)
 }
 
 // Helper functions

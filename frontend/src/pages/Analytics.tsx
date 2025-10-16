@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
-import { urlService } from '../services/api';
-import type { URL } from '../types';
+import { urlService, analyticsService } from '../services/api';
+import type { URL, ClickTrendData, AnalyticsSummary } from '../types';
 import {
   LineChart,
   Line,
   PieChart,
   Pie,
   Cell,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -21,6 +23,9 @@ import {
   Calendar,
   ArrowUp,
   ArrowDown,
+  Globe,
+  Monitor,
+  Download,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 
@@ -28,10 +33,15 @@ export default function Analytics() {
   const [urls, setUrls] = useState<URL[]>([]);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'all'>('7d');
+  const [trendData, setTrendData] = useState<ClickTrendData[]>([]);
+  const [analyticsSummary, setAnalyticsSummary] = useState<AnalyticsSummary | null>(null);
+  const [activeTab, setActiveTab] = useState<'countries' | 'cities'>('countries');
 
   useEffect(() => {
     fetchURLs();
-  }, []);
+    fetchTrendData();
+    fetchAnalyticsSummary();
+  }, [timeRange]);
 
   const fetchURLs = async () => {
     try {
@@ -42,6 +52,25 @@ export default function Analytics() {
       console.error('Failed to load URLs:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchTrendData = async () => {
+    try {
+      const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 365;
+      const data = await analyticsService.getClickTrends(days);
+      setTrendData(data);
+    } catch (error) {
+      console.error('Failed to load trend data:', error);
+    }
+  };
+
+  const fetchAnalyticsSummary = async () => {
+    try {
+      const data = await analyticsService.getAnalyticsSummary();
+      setAnalyticsSummary(data);
+    } catch (error) {
+      console.error('Failed to load analytics summary:', error);
     }
   };
 
@@ -60,18 +89,31 @@ export default function Analytics() {
     { name: 'No Clicks', value: urls.filter((u) => u.clicks === 0).length },
   ];
 
+  // Device data for pie chart
+  const deviceData = analyticsSummary?.device_stats?.map((stat) => ({
+    name: stat.device,
+    value: stat.engagements,
+  })) || [];
+
+  // Referrer data for bar chart
+  const referrerData = analyticsSummary?.referrer_stats?.map((stat) => ({
+    name: stat.referrer,
+    engagements: stat.engagements,
+  })) || [];
+
   const COLORS = ['#6366f1', '#ec4899', '#8b5cf6', '#14b8a6', '#f59e0b'];
 
-  // Mock trend data (replace with real data from API)
-  const trendData = [
-    { date: 'Mon', clicks: 120 },
-    { date: 'Tue', clicks: 180 },
-    { date: 'Wed', clicks: 150 },
-    { date: 'Thu', clicks: 220 },
-    { date: 'Fri', clicks: 280 },
-    { date: 'Sat', clicks: 240 },
-    { date: 'Sun', clicks: 200 },
-  ];
+  // Get device color based on device type
+  const getDeviceColor = (device: string) => {
+    const colorMap: Record<string, string> = {
+      'Desktop': '#14b8a6',
+      'Mobile': '#a78bfa',
+      'Tablet': '#3b82f6',
+      'E-Reader': '#a3a3a3',
+      'Unknown': '#fb923c',
+    };
+    return colorMap[device] || '#6b7280';
+  };
 
   if (loading) {
     return (
@@ -217,6 +259,228 @@ export default function Analytics() {
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Referrer Analytics */}
+        <div className="bg-white rounded-xl border border-gray-200 mb-6">
+          <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Globe className="w-5 h-5 text-gray-700" />
+              <h3 className="text-lg font-semibold text-gray-900">Total Engagements by referrer</h3>
+            </div>
+            <button className="p-2 hover:bg-gray-100 rounded-lg transition">
+              <Download className="w-4 h-4 text-gray-600" />
+            </button>
+          </div>
+          <div className="p-6">
+            {referrerData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={referrerData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    stroke="#6b7280"
+                    style={{ fontSize: '12px' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    stroke="#6b7280"
+                    style={{ fontSize: '12px' }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#fff',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                    }}
+                    cursor={{ fill: '#f3f4f6' }}
+                  />
+                  <Bar
+                    dataKey="engagements"
+                    fill="#14b8a6"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12 text-gray-500">No referrer data available</div>
+            )}
+          </div>
+        </div>
+
+        {/* Location and Device Analytics */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Total Engagements by Location */}
+          <div className="bg-white rounded-xl border border-gray-200">
+            <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Globe className="w-5 h-5 text-gray-700" />
+                <h3 className="text-lg font-semibold text-gray-900">Total Engagements by location</h3>
+              </div>
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition">
+                <Download className="w-4 h-4 text-gray-600" />
+              </button>
+            </div>
+
+            {/* Tab Navigation */}
+            <div className="border-b border-gray-200">
+              <div className="flex">
+                <button
+                  onClick={() => setActiveTab('countries')}
+                  className={`px-6 py-3 text-sm font-medium border-b-2 transition ${
+                    activeTab === 'countries'
+                      ? 'border-gray-900 text-gray-900'
+                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  Countries
+                </button>
+                <button
+                  onClick={() => setActiveTab('cities')}
+                  className={`px-6 py-3 text-sm font-medium border-b-2 transition ${
+                    activeTab === 'cities'
+                      ? 'border-gray-900 text-gray-900'
+                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  Cities
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6">
+              {activeTab === 'countries' ? (
+                <div className="space-y-2">
+                  {/* Table Header */}
+                  <div className="grid grid-cols-4 gap-4 px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium text-gray-600">
+                    <div className="col-span-1">#</div>
+                    <div className="col-span-1">Country</div>
+                    <div className="col-span-1 text-right">Engagements</div>
+                    <div className="col-span-1 text-right">%</div>
+                  </div>
+
+                  {/* Country Rows */}
+                  {analyticsSummary?.location_stats?.slice(0, 10).map((stat, index) => (
+                    <div
+                      key={stat.country}
+                      className="grid grid-cols-4 gap-4 px-4 py-3 hover:bg-gray-50 rounded-lg transition"
+                    >
+                      <div className="col-span-1 text-gray-900 font-medium">{index + 1}</div>
+                      <div className="col-span-1 text-gray-900 font-medium">{stat.country}</div>
+                      <div className="col-span-1 text-right text-gray-900">{stat.engagements}</div>
+                      <div className="col-span-1 text-right text-gray-600">{stat.percentage.toFixed(1)}</div>
+                    </div>
+                  ))}
+
+                  {(!analyticsSummary || !analyticsSummary.location_stats || analyticsSummary.location_stats.length === 0) && (
+                    <div className="text-center py-8 text-gray-500">No location data available</div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {/* Table Header */}
+                  <div className="grid grid-cols-3 gap-4 px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium text-gray-600">
+                    <div className="col-span-1">#</div>
+                    <div className="col-span-1">City</div>
+                    <div className="col-span-1 text-right">Engagements</div>
+                  </div>
+
+                  {/* City Rows */}
+                  {analyticsSummary?.city_stats?.slice(0, 10).map((stat, index) => (
+                    <div
+                      key={stat.city}
+                      className="grid grid-cols-3 gap-4 px-4 py-3 hover:bg-gray-50 rounded-lg transition"
+                    >
+                      <div className="col-span-1 text-gray-900 font-medium">{index + 1}</div>
+                      <div className="col-span-1 text-gray-900 font-medium">{stat.city}</div>
+                      <div className="col-span-1 text-right text-gray-900">{stat.engagements}</div>
+                    </div>
+                  ))}
+
+                  {(!analyticsSummary?.city_stats || analyticsSummary.city_stats.length === 0) && (
+                    <div className="text-center py-8 text-gray-500">No city data available</div>
+                  )}
+                </div>
+              )}
+
+              {/* Pagination */}
+              <div className="flex items-center justify-center gap-2 mt-6">
+                <button className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600">
+                  &lt;
+                </button>
+                <button className="w-8 h-8 bg-indigo-600 text-white rounded-lg font-medium">
+                  1
+                </button>
+                <button className="w-8 h-8 hover:bg-gray-100 rounded-lg font-medium text-gray-700">
+                  2
+                </button>
+                <button className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600">
+                  &gt;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Total Engagements by Device */}
+          <div className="bg-white rounded-xl border border-gray-200">
+            <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Monitor className="w-5 h-5 text-gray-700" />
+                <h3 className="text-lg font-semibold text-gray-900">Total Engagements by device</h3>
+              </div>
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition">
+                <Download className="w-4 h-4 text-gray-600" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={deviceData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    innerRadius={80}
+                    outerRadius={120}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {deviceData.map((entry) => (
+                      <Cell key={`cell-${entry.name}`} fill={getDeviceColor(entry.name)} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+
+              {/* Center text */}
+              <div className="text-center -mt-48 mb-32">
+                <p className="text-4xl font-bold text-gray-900">
+                  {analyticsSummary?.total_engagements || 0}
+                </p>
+                <p className="text-sm text-gray-600">Engagements</p>
+              </div>
+
+              {/* Device Legend */}
+              <div className="grid grid-cols-2 gap-4 mt-6">
+                {deviceData.map((device) => (
+                  <div key={device.name} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: getDeviceColor(device.name) }}
+                      />
+                      <span className="text-sm text-gray-700">{device.name}</span>
+                    </div>
+                    <span className="text-sm font-semibold text-gray-900">{device.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 

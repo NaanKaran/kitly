@@ -21,7 +21,7 @@ func URLRoutes(router *gin.Engine, container *di.Container) {
 		{
 			auth.POST("/register", container.AuthController.Register)
 			auth.POST("/login", container.AuthController.Login)
-			auth.GET("/profile", middleware.AuthMiddleware(), container.AuthController.GetProfile)
+			auth.GET("/profile", middleware.AuthMiddleware(container.UserRepository), container.AuthController.GetProfile)
 		}
 
 		// URL routes (optional auth - creates anonymous URLs if not authenticated)
@@ -32,6 +32,36 @@ func URLRoutes(router *gin.Engine, container *di.Container) {
 			urls.GET("", container.URLController.GetAllURLs)
 			urls.GET("/:shortCode/stats", container.URLController.GetURLStats)
 			urls.DELETE("/:shortCode", container.URLController.DeleteURL)
+		}
+
+		// Analytics routes
+		analytics := api.Group("/analytics")
+		analytics.Use(middleware.OptionalAuth())
+		{
+			analytics.GET("/trends", container.URLController.GetClickTrends)
+			analytics.GET("/summary", container.URLController.GetAnalyticsSummary)
+			analytics.GET("/locations", container.URLController.GetLocationStats)
+			analytics.GET("/devices", container.URLController.GetDeviceStats)
+			analytics.GET("/referrers", container.URLController.GetReferrerStats)
+		}
+
+		// Admin routes (protected)
+		admin := api.Group("/admin")
+		admin.Use(middleware.AuthMiddleware(container.UserRepository))
+		admin.Use(middleware.AdminMiddleware())
+		{
+			// User management
+			admin.GET("/users", container.AdminController.GetAllUsers)
+			admin.GET("/users/:id", container.AdminController.GetUserByID)
+			admin.PUT("/users/:id", container.AdminController.UpdateUser)
+			admin.DELETE("/users/:id", container.AdminController.DeleteUser)
+			admin.PUT("/users/:id/plan", container.AdminController.UpdateUserPlan)
+
+			// Statistics
+			admin.GET("/stats", container.AdminController.GetUserStats)
+
+			// Plan information
+			admin.GET("/plans", container.AdminController.GetPlanFeatures)
 		}
 	}
 
