@@ -19,7 +19,8 @@
       "Bash(docker-compose:*)",
       "Bash(docker start:*)",
       "Bash(docker logs:*)",
-      "Bash(docker inspect:*)"
+      "Bash(docker inspect:*)",
+      "Bash(dos2unix:*)"
     ],
     "deny": [],
     "ask": []

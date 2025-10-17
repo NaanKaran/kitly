@@ -54,14 +54,25 @@ docker run -d \
 
 #### Frontend
 
+**Important**: The frontend requires the API URL to be set at **build time** using build arguments.
+
 ```bash
 cd frontend
-docker build -t kitly-frontend .
+
+# Build with API URL (replace with your backend URL)
+docker build --build-arg VITE_API_URL=http://localhost:8080 -t kitly-frontend .
+
+# Or use your server IP
+docker build --build-arg VITE_API_URL=http://20.198.17.202:8080 -t kitly-frontend .
+
+# Run the container
 docker run -d \
   -p 80:80 \
   --name kitly-frontend \
   kitly-frontend
 ```
+
+**Note**: The `VITE_API_URL` environment variable is baked into the build at build time. If you need to change the API URL, you must rebuild the image with the new URL.
 
 ## Configuration
 
@@ -197,12 +208,21 @@ server {
 
 ### 4. Update Frontend API URL
 
-Update `docker-compose.yml` or `.env`:
+The frontend needs to be rebuilt with the production API URL:
+
+```bash
+# Rebuild frontend with production API URL
+docker build --build-arg VITE_API_URL=https://api.yourdomain.com -t kitly-frontend ./frontend
+
+# Or for Docker Compose, add build args in docker-compose.yml:
+```
 
 ```yaml
 frontend:
-  environment:
-    VITE_API_URL: https://api.yourdomain.com
+  build:
+    context: ./frontend
+    args:
+      VITE_API_URL: https://api.yourdomain.com
 ```
 
 ## Troubleshooting
